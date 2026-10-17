@@ -36,7 +36,7 @@
   },
   "dependencies": {
     "@msgpack/msgpack": "^2.7.2",
-    "@shoelace-style/shoelace": "2.20.0",
+    "@shoelace-style/shoelace": "2.20.1",
     "@vaadin/grid": "24.2.3",
     "@vaadin/multi-select-combo-box": "24.2.3",
     "@vaadin/combo-box": "24.2.3",

@@ -34,6 +34,6 @@
     "@files/app": "file:../webapp",
     "@ddd-qc/files": "file:../webcomponents",
     "@mdi/js": "^7.2.0",
-    "@shoelace-style/shoelace": "2.20.0"
+    "@shoelace-style/shoelace": "2.20.1"
   }
 }
