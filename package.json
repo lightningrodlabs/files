@@ -11,10 +11,12 @@
   "workspaces": [
     "webcomponents",
     "webapp",
-    "we-applet"
+    "we-applet",
+    "tests"
   ],
   "scripts": {
     "postinstall": "mkdir -p artifacts && mkdir -p $npm_package_config_bin",
+    "test": "npm run build:happ && npm t -w tests",
     "install:rust": "bash ./node_modules/@ddd-qc/hc-prebuilt/install-rust.sh",
     "install:hc": "bash ./node_modules/@ddd-qc/hc-prebuilt/download-hc.sh holochain $npm_package_config_bin $npm_package_config_hc_version && bash ./node_modules/@ddd-qc/hc-prebuilt/download-hc.sh hc $npm_package_config_bin $npm_package_config_hc_version && bash ./node_modules/@ddd-qc/hc-prebuilt/download-hc.sh kitsune2-bootstrap-srv $npm_package_config_bin $npm_package_config_hc_version && test -x $npm_package_config_bin/hc && test -x $npm_package_config_bin/holochain && test -x $npm_package_config_bin/kitsune2-bootstrap-srv",
     "install:hash-zome": "bash ./node_modules/@ddd-qc/hc-prebuilt/download-hash-zome.sh $npm_package_config_bin",
