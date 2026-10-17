@@ -1,7 +1,7 @@
 {
   "name": "files-dev",
-  "version": "1.7.0",
-  "dnaVersion": "1.7.0",
+  "version": "1.8.0",
+  "dnaVersion": "1.8.0",
   "config": {
     "hc_version": "0.7.1",
     "zits_version": "1.17.2",

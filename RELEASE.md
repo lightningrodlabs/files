@@ -27,6 +27,15 @@ the DNA hash changed, 0.6 and 0.7 conductors cannot read each other's databases,
 and 0.6 and 0.7 agents form disjoint networks. Files stored on the 0.6 line do
 not carry over, and everyone in a group has to move together.
 
+DNA version 1.8.0 (Holochain 0.7.1, zdk `90f7998`, delivery-zome `e4427d1`,
+profiles 0.702.0) is again a new network. Holochain 0.7.1 changed the
+capability-grant format, and 0.7.0 and 0.7.1 conductors cannot gossip. This
+line cannot see files shared on the 1.7.x line (`happ-v1.7.0`), so a group has
+to upgrade together. It needs Moss 0.16.0-rc.1 or later. Files has no
+Export/Import, so files have to be shared again on the new line. On the
+curation list, 1.8.x is a new `versionBranch` (`1.8.x`). The 1.7.x line was
+the Holochain 0.7.0 network.
+
 ## Why the happ is frozen (never rebuilt)
 
 The zome wasm embeds the builder's absolute paths (`~/.cargo/...` and source
