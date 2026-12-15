@@ -16,7 +16,8 @@
     "start:local": "UI_PORT=$(port) HC_APP_PORT=$(port) HC_ADMIN_PORT=$(port) HAPP_BUILD_MODE='Debug' concurrently \"npm run start:happ:local\" \"npm run start:ui\"",
     "start:ui": "vite --port $UI_PORT --clearScreen false",
     "serve:run": "kitsune2-bootstrap-srv --listen 127.0.0.1:$BOOT_PORT",
-    "network:local2": "npm run build &&  BOOT_PORT=$(port) concurrently \"npm run serve:run\" \"npm run start:local\" \"sleep 1 && npm run start:local\""
+    "network:local2": "npm run build &&  BOOT_PORT=$(port) concurrently \"npm run serve:run\" \"npm run start:local\" \"sleep 1 && npm run start:local\"",
+    "test": "vitest run"
   },
   "devDependencies": {
     "vite": "^4.5.2",
@@ -28,7 +29,8 @@
     "deepmerge": "^4.2.2",
     "new-port-cli": "^1.0.0",
     "tslib": "^2.8.0",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^2.1.4"
   },
   "dependencies": {
     "@files/app": "file:../webapp",

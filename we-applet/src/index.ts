@@ -4,7 +4,7 @@ import {AppletServices, initializeHotReload} from "@theweave/api";
 import {getAssetInfo} from "./appletServices/getAssetInfo";
 import {DeliveryEntryType} from "@ddd-qc/delivery";
 import {devtestNames, setupFilesEntryView} from "./devtest";
-import {search} from "./appletServices/search";
+import {search, searchAssets} from "./appletServices/search";
 import {mdiFileOutline} from "@mdi/js";
 
 
@@ -59,6 +59,7 @@ async function setupFilesMainView() {
         },
         getAssetInfo,
         search,
+        searchAssets,
         //bindAsset,
     };
     console.log("setupFilesMainView()")

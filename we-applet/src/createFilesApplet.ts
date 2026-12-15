@@ -12,6 +12,7 @@ import {AppletViewInfo, ProfilesApi} from "@ddd-qc/we-utils";
 import {ExternalAppProxy} from "@ddd-qc/cell-proxy/";
 import {destructureCloneId, HCL} from "@ddd-qc/lit-happ";
 import {AgentId, EntryId} from "@ddd-qc/cell-proxy";
+import {setSearchApp} from "./appletServices/search";
 
 
 export interface ViewFileContext {
@@ -77,6 +78,10 @@ export async function createFilesApplet(
     profilesAppInfo.installed_app_id, baseRoleName, maybeCloneId, profilesClient.zomeName, profilesAppProxy,
     weServices, new EntryId(appletViewInfo.appletHash), appletViewInfo.view, appletViewInfo.groupProfiles);
   console.log("createFilesApplet() app", app);
+  /** Moss sends its searches to the main view */
+  if (renderInfo.type == "applet-view" && renderInfo.view.type == "main") {
+    setSearchApp(app);
+  }
   /** Done */
   return app;
 

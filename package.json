@@ -91,7 +91,7 @@
   },
   "devDependencies": {
     "@ddd-qc/hc-prebuilt": "0.601.0",
-    "@theweave/cli": "^0.16.0-rc.2",
+    "@theweave/cli": "^0.16.0-rc.14",
     "@types/jest": "^29.5.1",
     "@types/ws": "^8.5.3",
     "bestzip": "^2.2.0",
@@ -117,7 +117,7 @@
     "@holochain/client": "^0.21.1",
     "@lit/context": "1.1.6",
     "@lit/localize": "0.12.2",
-    "@theweave/api": "^0.7.0-rc.1",
+    "@theweave/api": "^0.7.0-rc.7",
     "lit": "3.3.2"
   },
   "engines": {
@@ -128,7 +128,7 @@
     "@holochain-open-dev/core-types": "^0.701.0",
     "@holochain-open-dev/elements": "^0.701.0",
     "@holochain-open-dev/profiles": "^0.702.0",
-    "@theweave/api": "^0.7.0-rc.1",
+    "@theweave/api": "^0.7.0-rc.7",
     "@swc/core": "1.15.47"
   }
 }
