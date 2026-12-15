@@ -4,7 +4,10 @@ import {wrapPathInSvg} from "@ddd-qc/we-utils";
 import {GetStrategy} from "@holochain-open-dev/core-types";
 import {mdiFileOutline} from "@mdi/js";
 import {FilesApp} from "@files/app";
-import {SearchableFile, searchFiles} from "./searchHits";
+import {SearchableFile, searchFiles, settleWithin} from "./searchHits";
+
+/** How long the search waits for the main view to load, before it loads the files itself */
+const WAIT_MS = 10 * 1000;
 
 
 /**
@@ -21,11 +24,16 @@ export function setSearchApp(app: FilesApp) {
 
 /** The files the app's own search shows: published files that are not deleted, and this agent's private files */
 async function loadFiles(app: FilesApp): Promise<SearchableFile[]> {
-  await app.localPerspectiveReady;
+  const ready = await settleWithin(app.localPerspectiveReady, WAIT_MS);
   const dvm = app.filesDvm;
   const delivery = dvm.deliveryZvm;
+  if (!ready.ok) {
+    /** The main view failed or is slow to load: query the private manifests here (one batch call) */
+    console.warn("Files/we-applet/search(): local perspective not ready, loading files directly");
+    await delivery.zomeProxy.queryAll();
+  }
   /** The main view pulls the published files right after the local load: do it here if it has not happened yet */
-  if (delivery.probeDhtCount == 0) {
+  if (!ready.ok || delivery.probeDhtCount == 0) {
     await delivery.probeDht(GetStrategy.Local, true);
   }
   const tagging = dvm.taggingZvm.perspective;
@@ -64,8 +72,15 @@ export async function searchAssets(
   options: SearchOptions,
 ): Promise<SearchHit[]> {
   if (!searchFilter.trim()) return [];
-  const app = await searchApp;
-  const files = await loadFiles(app);
+  const app = await settleWithin(searchApp, WAIT_MS);
+  if (!app.ok) return [];
+  let files: SearchableFile[];
+  try {
+    files = await loadFiles(app.value);
+  } catch (e) {
+    console.warn("Files/we-applet/search(): failed to load files", e);
+    return [];
+  }
   return searchFiles(files, searchFilter, options, wrapPathInSvg(mdiFileOutline));
 }
 

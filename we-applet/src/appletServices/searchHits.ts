@@ -91,3 +91,19 @@ export function searchFiles(files: SearchableFile[], searchFilter: string, optio
   }
   return mostRecentHits(hits, options.limit);
 }
+
+
+/**
+ * Waits for `promise` at most `ms`. Resolves `{ok: true, value}` if it resolved in time, and
+ * `{ok: false}` if it rejected or did not settle in time. Never rejects.
+ */
+export async function settleWithin<T>(promise: Promise<T>, ms: number): Promise<{ok: true, value: T} | {ok: false}> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<{ok: false}>((resolve) => timer = setTimeout(() => resolve({ok: false}), ms));
+  const settled = promise.then((value) => ({ok: true as const, value}), () => ({ok: false as const}));
+  try {
+    return await Promise.race([settled, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}

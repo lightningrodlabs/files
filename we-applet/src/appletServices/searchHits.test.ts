@@ -1,6 +1,6 @@
-import {describe, expect, it} from "vitest";
+import {describe, expect, it, vi} from "vitest";
 import type {WAL} from "@theweave/api";
-import {mostRecentHits, SearchableFile, searchFiles, snippetOf, toMs} from "./searchHits";
+import {mostRecentHits, SearchableFile, searchFiles, settleWithin, snippetOf, toMs} from "./searchHits";
 
 const ICON = "icon";
 const opts = {limit: 10, maxMatchesPerHit: 3};
@@ -96,5 +96,27 @@ describe("helpers", () => {
   it("mostRecentHits puts hits without time last", () => {
     const hits = [{wal: wal(1), assetInfo: {name: "a", icon_src: ""}}, {wal: wal(2), assetInfo: {name: "b", icon_src: ""}, lastModified: 1}];
     expect(mostRecentHits(hits, 5).map((h) => h.assetInfo.name)).toEqual(["b", "a"]);
+  });
+});
+
+
+describe("settleWithin (fallback when the main view does not load)", () => {
+  it("gives the value of a promise that resolves in time", async () => {
+    expect(await settleWithin(Promise.resolve(7), 100)).toEqual({ok: true, value: 7});
+  });
+
+  it("falls back when the promise rejects", async () => {
+    expect(await settleWithin(Promise.reject(new Error("load failed")), 100)).toEqual({ok: false});
+  });
+
+  it("falls back when the promise never settles", async () => {
+    vi.useFakeTimers();
+    try {
+      const result = settleWithin(new Promise<number>(() => {}), 10_000);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(await result).toEqual({ok: false});
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
