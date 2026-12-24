@@ -50,6 +50,9 @@ export class FilesApp extends HappElement {
   @state() private _profileProbed = false;
   @state() private _localPerspectiveLoaded = false;
   @state() private _networkPerspectiveLoaded = false;
+  private _resolveLocalPerspective!: () => void;
+  /** Resolves once the perspective is loaded from the local source chain */
+  readonly localPerspectiveReady: Promise<void> = new Promise((resolve) => this._resolveLocalPerspective = resolve);
   //@state() private _filesCell: Cell;
   /** ZomeName -> (AppEntryDefName, isPublic) */
   //private _allAppEntryTypes: Record<string, [string, boolean][]> = {};
@@ -213,6 +216,7 @@ export class FilesApp extends HappElement {
       }
     /** Done */
     this._localPerspectiveLoaded = true;
+    this._resolveLocalPerspective();
   }
 
 

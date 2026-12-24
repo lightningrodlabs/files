@@ -1,77 +1,92 @@
-import {
-    AppClient,
-    Timestamp
-} from "@holochain/client";
-import {AppletHash, WAL, WeaveServices} from "@theweave/api";
-import {asCellProxy} from "@ddd-qc/we-utils";
-import {FILES_DEFAULT_ROLE_NAME, FilesProxy} from "@ddd-qc/files";
-import {ParcelDescription, ParcelManifest, ParcelReference} from "@ddd-qc/delivery";
-import {AgentId, EntryId} from "@ddd-qc/cell-proxy";
+import {AppClient} from "@holochain/client";
+import {AppletHash, SearchHit, SearchOptions, WAL, WeaveServices} from "@theweave/api";
+import {wrapPathInSvg} from "@ddd-qc/we-utils";
+import {GetStrategy} from "@holochain-open-dev/core-types";
+import {mdiFileOutline} from "@mdi/js";
+import {FilesApp} from "@files/app";
+import {SearchableFile, searchFiles, settleWithin} from "./searchHits";
 
-// /** */
-// export interface FilesSearchContext {
-//     isPrivate: boolean
-//     author: AgentPubKeyB64,
-//     description: ParcelDescription,
-// }
+/** How long the search waits for the main view to load, before it loads the files itself */
+const WAIT_MS = 10 * 1000;
 
 
-/** Return EntryHashs of Manifests whose name match the search filter */
+/**
+ * The app that Moss searches. Moss sends its search requests to the Tool's main view, which is the
+ * iframe where `createFilesApplet()` builds this app, so the search reads the files it holds.
+ */
+let resolveApp: (app: FilesApp) => void;
+const searchApp: Promise<FilesApp> = new Promise((resolve) => resolveApp = resolve);
+
+export function setSearchApp(app: FilesApp) {
+  resolveApp(app);
+}
+
+
+/** The files the app's own search shows: published files that are not deleted, and this agent's private files */
+async function loadFiles(app: FilesApp): Promise<SearchableFile[]> {
+  const ready = await settleWithin(app.localPerspectiveReady, WAIT_MS);
+  const dvm = app.filesDvm;
+  const delivery = dvm.deliveryZvm;
+  if (!ready.ok) {
+    /** The main view failed or is slow to load: query the private manifests here (one batch call) */
+    console.warn("Files/we-applet/search(): local perspective not ready, loading files directly");
+    await delivery.zomeProxy.queryAll();
+  }
+  /** The main view pulls the published files right after the local load: do it here if it has not happened yet */
+  if (!ready.ok || delivery.probeDhtCount == 0) {
+    await delivery.probeDht(GetStrategy.Local, true);
+  }
+  const tagging = dvm.taggingZvm.perspective;
+  const dnaHash = dvm.cell.address.dnaId.hash;
+  const files: SearchableFile[] = [];
+  for (const [eh, pprm] of delivery.perspective.publicParcels.entries()) {
+    files.push({
+      wal: {hrl: [dnaHash, eh.hash]},
+      name: pprm.description.name,
+      tags: tagging.getTargetPublicTags(eh).concat(tagging.getTargetPrivateTags(eh)),
+      time: pprm.creationTs,
+      deleted: !!pprm.deleteInfo,
+    });
+  }
+  for (const [eh, [manifest, ts]] of delivery.perspective.privateManifests.entries()) {
+    files.push({
+      wal: {hrl: [dnaHash, eh.hash]},
+      name: manifest.description.name,
+      tags: tagging.getTargetPrivateTags(eh),
+      time: ts,
+    });
+  }
+  return files;
+}
+
+
+/**
+ * Files whose name or tags match the search, one hit per file. Opening a hit opens the file view.
+ * The time of a hit is the action timestamp of the publication, or of the manifest for a private file.
+ */
+export async function searchAssets(
+  _appletClient: AppClient,
+  _appletHash: AppletHash,
+  _weServices: WeaveServices,
+  searchFilter: string,
+  options: SearchOptions,
+): Promise<SearchHit[]> {
+  if (!searchFilter.trim()) return [];
+  const app = await settleWithin(searchApp, WAIT_MS);
+  if (!app.ok) return [];
+  let files: SearchableFile[];
+  try {
+    files = await loadFiles(app.value);
+  } catch (e) {
+    console.warn("Files/we-applet/search(): failed to load files", e);
+    return [];
+  }
+  return searchFiles(files, searchFilter, options, wrapPathInSvg(mdiFileOutline));
+}
+
+
+/** For a Moss that does not call searchAssets: the same files, as plain WALs */
 export async function search(appletClient: AppClient, appletHash: AppletHash, weServices: WeaveServices, searchFilter: string): Promise<Array<WAL>> {
-    console.log("Files/we-applet/search():", searchFilter);
-    const searchLC = searchFilter.toLowerCase();
-
-    /** Get Cell proxy */
-    const mainAppInfo = await appletClient.appInfo();
-    const appletInfo = await weServices.appletInfo(appletHash);
-    if (!mainAppInfo || !appletInfo) {
-        throw Promise.reject("No main appInfo found");
-    }
-
-    const cellProxy = await asCellProxy(
-        appletClient,
-        undefined,
-        mainAppInfo.installed_app_id,
-        FILES_DEFAULT_ROLE_NAME);
-    console.log("Files/we-applet/search(): cellProxy", !!cellProxy);
-    const proxy/*: FilesProxy */ = new FilesProxy(cellProxy);
-
-    /** Search Private Files */
-    const privateFiles: [EntryId, ParcelManifest][] = []; // FIXME: await proxy.getPrivateFiles();
-    const matchingPrivate: [EntryId, ParcelDescription, AgentId, boolean][] = privateFiles
-        .filter(([_eh, manifest]) => manifest.description.name.toLowerCase().includes(searchLC))
-        .map(([eh, manifest]) => [eh, manifest.description, proxy.cell.address.agentId, true]);
-
-    //console.log("Files/we-applet/search(): privateFiles", matchingPrivate.length, privateFiles.length);
-
-
-    /** Search Public Files */
-    const publicFiles: [ParcelReference, Timestamp, AgentId][] = []; // FIXME: await proxy.pullPublicFiles();
-    const matchingPublic: [EntryId, ParcelDescription, AgentId, boolean][] = publicFiles
-        .filter(([ref, _, _author]) => ref.description.name.toLowerCase().includes(searchLC))
-        .map(([ref, _, author]) => [new EntryId(ref.parcel_eh), ref.description, author, false]);
-
-    //console.log("Files/we-applet/search(): publicFiles", matchingPublic.length, publicFiles.length);
-
-
-    /** Merge the two lists */
-    const concat = matchingPublic.concat(matchingPrivate);
-
-    /** Transform results into WAL */
-    const results: Array<WAL> = concat
-        .map(([eh, description, author, isPrivate]) => { return {
-            hrl: [appletInfo.groupsHashes[0]!, eh.hash],
-            context: {
-                subjectName: description.name,
-                subjectType: "File",
-                subjectAuthor: author.b64,
-                size: description.size,
-                isPrivate,
-            }
-        }})
-
-    console.log("Files/we-applet/search(): results", results.length);
-
-    /** Done */
-    return results;
+  const hits = await searchAssets(appletClient, appletHash, weServices, searchFilter, {limit: 50, maxMatchesPerHit: 0});
+  return hits.map((h) => h.wal);
 }
